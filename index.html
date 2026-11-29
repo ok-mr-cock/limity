@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Limity posloupností – kvíz</title>
+<style>
+:root{--bg1:#0b1b4d;--bg2:#050c26;--fg:#f4f6ff;--muted:#a9b4e0;--card:rgba(255,255,255,.07);--opt:#12296b;--optb:#4f6fd8;--gold:#ffb703;--ok:#2fb84f;--bad:#e5483b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg1:#e8eeff;--bg2:#cfdcff;--fg:#101936;--muted:#4a5688;--card:rgba(255,255,255,.7);--opt:#fff;--optb:#4f6fd8}}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;color:var(--fg);font-family:Arial,Helvetica,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px 4vw 30px}
+h1{font-size:20px;margin:6px 0 2px;text-align:center}
+.top{text-align:center;color:var(--muted);font-size:14px}
+.dots{display:flex;gap:4px;justify-content:center;margin:10px 0}
+.dots i{width:min(18px,5vw);height:8px;border-radius:4px;background:var(--card);border:1px solid var(--optb)}
+.dots i.done{background:var(--gold);border-color:var(--gold)}.dots i.now{background:var(--optb)}
+.title{text-align:center;font-weight:bold;color:var(--gold);margin-bottom:8px}
+.life{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+.life button{border:2px solid var(--gold);background:transparent;color:var(--gold);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer}
+.life button:disabled{opacity:.35;text-decoration:line-through;cursor:default}
+.q{background:var(--card);border:2px solid var(--optb);border-radius:16px;padding:22px 10px;text-align:center;font-size:clamp(22px,6.5vw,32px);min-height:110px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.lim{display:inline-flex;flex-direction:column;align-items:center;line-height:1;margin-right:6px}
+.lim b{font-weight:normal}.lim small{font-size:.4em;margin-top:2px}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px}
+.fr i{font-style:normal;padding:0 5px;line-height:1.25}
+.fr i:first-child{border-bottom:2px solid currentColor}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.opt{display:flex;align-items:center;gap:10px;background:var(--opt);color:var(--fg);border:2px solid var(--optb);border-radius:999px;padding:14px 16px;font-size:clamp(18px,5vw,24px);cursor:pointer;text-align:left;min-height:56px}
+.opt b{color:var(--gold)}
+sup{font-size:.65em;line-height:0;vertical-align:super}
+.opt.sel{background:var(--gold);color:#111;border-color:var(--gold)}.opt.sel b{color:#111}
+.opt.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.opt.ok b{color:#fff}
+.opt.bad{background:var(--bad);color:#fff;border-color:var(--bad)}.opt.bad b{color:#fff}
+.opt.hid{visibility:hidden}
+.note{min-height:24px;margin:12px 4px 0;font-size:15px;color:var(--muted);line-height:1.45}
+.expl{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:16px;line-height:1.45}
+.go{display:block;margin:16px auto 0;border:0;border-radius:12px;background:var(--gold);color:#111;font-size:18px;font-weight:bold;padding:13px 28px;cursor:pointer}
+.bar{display:flex;align-items:center;gap:6px;margin:3px 0}.bar span{display:inline-block;height:14px;background:var(--optb);border-radius:3px}
+.end{text-align:center;padding:30px 10px}.end h2{font-size:26px;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Kdo chce být mistrem limit?</h1>
+<div class="top" id="top"></div>
+<div class="dots" id="dots"></div>
+<div class="title" id="title"></div>
+<div class="life">
+<button id="l1">50 : 50</button><button id="l2">Publikum</button><button id="l3">Kamarád</button>
+</div>
+<div id="game"></div>
+</main>
+<script>
+const fr=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const lim=x=>`<span class="lim"><b>lim</b><small>n→∞</small></span><span>${x}</span>`;
+const T=['Zvědavec u tabule','Kalkulačkový turista','Šplhoun po zlomcích','Lovec nul','Nekonečno na dohled','Pán oscilací','Krotitel jmenovatelů','Zlomkový ninja','Poměrový detektiv','Šerif nekonečna','Mocninný čaroděj','Exponenciální cestovatel','Odmocninový bojovník','Eulerův učeň','Velmistr limit'];
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const F=(p,q)=>{const g=gcd(p,q);p/=g;q/=g;if(q<0){p=-p;q=-q}const s=p<0?'−':'';return q===1?s+Math.abs(p):s+Math.abs(p)+'/'+q};
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const nz=(a,b)=>{let x;do{x=R(a,b)}while(x===0);return x};
+const sup=m=>m===1?'':m===2?'²':m===3?'³':'⁴';
+const P=(a,p)=>(a===1?'':a)+'n'+sup(p);
+const sg=b=>b<0?' − '+(-b):' + '+b;
+const Tm=(a,m)=>(a<0?'−':'')+(Math.abs(a)===1?'':Math.abs(a))+'n'+sup(m);
+const lo=(b,p)=>(b<0?' − ':' + ')+(Math.abs(b)===1&&p>0?'':Math.abs(b))+(p>0?'n'+sup(p):'');
+const poly=(a,m,b,c)=>Tm(a,m)+(m>1?lo(b,m-1):'')+lo(c,0);
+const ev=(p,q)=>{const s=F(p,q);return s==='1'?'e':s==='0'?'1':s==='−1'?'1/e':'e<sup>'+s+'</sup>'};
+const mk=(q,ok,cands,e)=>{const o=[ok];for(const c of cands.concat(['0','1','∞','neexistuje','2','3'])){if(o.length>=4)break;if(!o.includes(c))o.push(c)}return{q:lim(q),o,c:0,e}};
+const pickv=a=>a[R(0,a.length-1)];
+const polyQ=(mr,kr,signed)=>{
+ const m=R(mr[0],mr[1]),k=R(kr[0],kr[1]);
+ const a=R(1,6)*(signed&&R(0,1)?-1:1),c=R(1,6)*(signed&&R(0,1)?-1:1);
+ const ok=m<k?'0':m===k?F(a,c):(a*c>0?'∞':'−∞');
+ const e=m<k?'Ve jmenovateli je vyšší mocnina n než v čitateli, limita je 0.':m===k?'Čitatel i jmenovatel mají stejnou nejvyšší mocninu, limita je poměr vedoucích koeficientů: '+a+'/'+c+' = '+ok+'.':'V čitateli je vyšší mocnina n, výraz tedy roste nade všechny meze. Znaménko určuje poměr vedoucích koeficientů ('+a+' a '+c+'): limita je '+ok+'.';
+ return mk(fr(poly(a,m,nz(-5,5),nz(-9,9)),poly(c,k,nz(-5,5),nz(-9,9))),ok,['0','∞','−∞',F(a,c),F(c,a)],e)};
+const G=[
+()=>polyQ([1,2],[1,2],false),
+()=>polyQ([1,3],[1,3],true),
+()=>{const v=R(0,2),a=R(2,4),b=R(1,6),c=R(1,4),d=nz(-6,6);
+ if(v===0){const x=R(1,5),y=R(1,5),ok=F(1,c);return mk(fr('(n + '+x+')(n + '+y+')',P(c,2)+sg(d)),ok,[F(x+y,c),F(x*y,Math.abs(d)),'0','∞'],'Po roznásobení je v čitateli n² + …, stejná nejvyšší mocnina jako ve jmenovateli. Limita je 1/'+c+' = '+ok+'.')}
+ if(v===1){const e0=R(1,5),ok=F(a*a,b);return mk(fr('('+P(a,1)+' + '+e0+')²',P(b,2)+sg(d)),ok,[F(a,b),F(a*a,1),'∞','0'],'Čitatel se chová jako '+(a*a)+'n², jmenovatel jako '+b+'n². Limita je '+a*a+'/'+b+' = '+ok+'.')}
+ return mk(fr('(n + '+a+')³ − n³','n²'),''+3*a,[''+a,''+(3*a*a),'∞','0'],'Po roznásobení se n³ odečtou a zbyde '+3*a+'n² + …. Limita je '+3*a+'.')},
+()=>{const v=R(0,3),a=R(1,6),b=R(1,6);
+ if(v===0)return mk(fr('(−1)<sup>n</sup>(n + '+a+')','n + '+b),'neexistuje',['1','−1','0'],'Zlomek se blíží 1, ale znaménko se střídá: členy se blíží střídavě 1 a −1, limita neexistuje.');
+ if(v===1)return mk(fr('n + (−1)<sup>n</sup>','n + '+a),'1',['0','neexistuje','−1'],'Člen (−1)<sup>n</sup> je omezený a vedle n se ztrácí, limita je 1.');
+ if(v===2)return mk(fr('(−1)<sup>n</sup>','n + '+a),'0',['1','−1','neexistuje'],'Čitatel je omezený a jmenovatel roste, limita je 0.');
+ return mk('(−1)<sup>n</sup> + (−1)<sup>n+1</sup>','0',['neexistuje','1','2'],'Členy se vždy vyruší: (−1)<sup>n</sup> + (−1)<sup>n+1</sup> = 0 pro každé n.')},
+()=>{const v=R(0,2),r=R(3,6),p=R(2,r-1),s=R(1,5),t=R(1,5);
+ if(v===0){const ok=F(s,t);return mk(fr(s+'·'+r+'<sup>n</sup> + '+p+'<sup>n</sup>',t+'·'+r+'<sup>n</sup> − '+p+'<sup>n</sup>'),ok,[F(t,s),'1','0','∞'],'Vyděl čitatele i jmenovatele '+r+'<sup>n</sup>. Členy ('+p+'/'+r+')<sup>n</sup> se blíží 0 a zbyde '+s+'/'+t+' = '+ok+'.')}
+ if(v===1)return mk(fr(r+'<sup>n+1</sup> + '+p+'<sup>n</sup>',r+'<sup>n</sup>'),''+r,['1','0',''+(r+1),'∞'],'Platí '+r+'<sup>n+1</sup> = '+r+'·'+r+'<sup>n</sup>. Po vydělení '+r+'<sup>n</sup> zbyde '+r+' + ('+p+'/'+r+')<sup>n</sup>, což se blíží '+r+'.');
+ return mk(fr(p+'<sup>n</sup> + '+r+'<sup>n</sup>',r+'<sup>n+1</sup>'),F(1,r),['0','1',''+r],'Čitatel se chová jako '+r+'<sup>n</sup>, jmenovatel jako '+r+'·'+r+'<sup>n</sup>. Limita je 1/'+r+'.')},
+()=>{const v=R(0,3),k=R(2,5);
+ if(v===0)return mk('(−'+fr(1,k)+')<sup>n</sup>','0',['neexistuje','1','−1'],'Základ má velikost menší než 1, členy se blíží 0 (střídá se jen znaménko).');
+ if(v===1)return mk('(−'+fr(k+1,k)+')<sup>n</sup>','neexistuje',['0','−∞','∞'],'Členy střídají znaménko a jejich velikost roste nade všechny meze. Limita neexistuje, není to ani ∞, ani −∞.');
+ if(v===2)return mk(fr('(−'+k+')<sup>n</sup>',(k+1)+'<sup>n</sup>'),'0',['neexistuje','−1','∞'],'Zlomek je ((−'+k+')/'+(k+1)+')<sup>n</sup>. Základ má velikost menší než 1, limita je 0.');
+ return mk(fr('(−'+(k+1)+')<sup>n</sup>',k+'<sup>n</sup>'),'neexistuje',['0','−∞','∞'],'Zlomek je (−'+(k+1)+'/'+k+')<sup>n</sup>. Velikost základu je větší než 1 a znaménko se střídá, limita neexistuje.')},
+()=>{if(R(0,2)){const m=R(2,4),b=R(1,9),c=R(1,5),d=R(1,9),ok=F(m,c);return mk(fr('√('+(m*m)+'n² + '+b+')',P(c,1)+' + '+d),ok,[F(m*m,c),F(1,c),''+m,'∞'],'Odmocnina se chová jako √('+(m*m)+'n²) = '+m+'n. Poměr vedoucích členů je '+m+'/'+c+' = '+ok+'.')}
+ const a=R(1,8),b=R(1,6);return mk(fr('√(n² + '+a+'n)','n + '+b),'1',['0','1/2','∞'],'Odmocnina se chová jako n, jmenovatel také. Limita je 1.')},
+()=>{const a=R(1,8),b=R(1,9);
+ if(R(0,1))return mk('√(n² + '+a+'n + '+b+') − n',F(a,2),[''+a,'0','∞',F(b,2)],'Rozšiř součtem odmocnin: výraz se rovná ('+a+'n + '+b+')/(√(n² + '+a+'n + '+b+') + n), a to se blíží '+a+'/2 = '+F(a,2)+'.');
+ return mk('n − √(n² − '+a+'n)',F(a,2),[F(-a,2),'0','∞',''+a],'Rozšiř součtem odmocnin: výraz se rovná '+a+'n/(n + √(n² − '+a+'n)), a to se blíží '+a+'/2 = '+F(a,2)+'.')},
+()=>{const v=R(0,2),a=R(1,8);
+ if(v===0){let b;do{b=R(1,8)}while(b===a);const ok=F(a-b,2);return mk('√(n² + '+a+'n) − √(n² + '+b+'n)',ok,[F(a+b,2),F(b-a,2),''+(a-b),'0'],'Rozšiř součtem odmocnin: čitatel je '+(a-b)+'n, jmenovatel se chová jako 2n. Limita je ('+a+' − '+b+')/2 = '+ok+'.')}
+ if(v===1)return mk('n − √(n² + '+a+'n)',F(-a,2),[F(a,2),'0','−∞',''+(-a)],'Rozšiř součtem odmocnin: výraz se rovná −'+a+'n/(n + √(n² + '+a+'n)), a to se blíží −'+a+'/2.');
+ const a2=R(1,6);let b,c=R(1,9);do{b=R(1,6)}while(b===a2);return mk(fr('n² + '+a2+'n + '+c,'n + '+b)+' − n',''+(a2-b),[''+a2,''+(a2+b),''+(b-a2),'0'],'Odečti ve společném jmenovateli: čitatel je ('+a2+' − '+b+')n + '+c+', takže limita je '+(a2-b)+'.')},
+()=>{const v=R(0,3);
+ if(v===0)return mk(fr('1 + 2 + … + n',pickv(['n²','n² + '+R(1,9)])),'1/2',['1','0','∞'],'Součet je n(n+1)/2, čitatel se chová jako n²/2 a jmenovatel jako n², limita je 1/2.');
+ if(v===1)return mk(fr('1 + 2 + … + n',pickv(['n','n + 1'])),'∞',['1/2','1','0'],'Součet je n(n+1)/2, tedy řádu n², jmenovatel je jen řádu n. Výraz roste nade všechny meze.');
+ if(v===2)return mk(fr('1² + 2² + … + n²','n³'),'1/3',['1/2','1','0'],'Součet je n(n+1)(2n+1)/6, tedy zhruba n³/3. Limita je 1/3.');
+ return mk(fr('1 + 3 + 5 + … + (2n − 1)','n²'),'1',['1/2','2','0'],'Součet prvních n lichých čísel je n². Limita je 1.')},
+()=>{const v=R(0,2),k=R(2,5);
+ if(v===0)return mk(fr(1,'1·2')+' + '+fr(1,'2·3')+' + … + '+fr(1,'n(n + 1)'),'1',['1/2','∞','2'],'Každý člen je 1/j − 1/(j+1). Součet se teleskopicky zkrátí na 1 − 1/(n+1), což se blíží 1.');
+ if(v===1)return mk('1 + '+fr(1,k)+' + '+fr(1,k*k)+' + … + '+fr(1,k+'<sup>n</sup>'),F(k,k-1),[F(k-1,k),''+k,'∞','1'],'Je to součet geometrické řady s kvocientem 1/'+k+': limita je 1/(1 − 1/'+k+') = '+F(k,k-1)+'.');
+ return mk(fr(1,'1·3')+' + '+fr(1,'3·5')+' + … + '+fr(1,'(2n − 1)(2n + 1)'),'1/2',['1','1/3','∞'],'Každý člen je ½·(1/(2j−1) − 1/(2j+1)). Součet se zkrátí na ½·(1 − 1/(2n+1)), což se blíží 1/2.')},
+()=>{const v=R(0,4),k=R(2,4),h=R(2,3);
+ const E=(p,q,h1,x)=>mk(h1,ev(p,q),[ev(-p,q),ev(p+q,q),ev(q,p),'1','∞'],x);
+ if(v===0)return E(k,1,'(1 + '+fr(k,'n')+')<sup>n</sup>','Použij (1 + x/n)<sup>n</sup> → e<sup>x</sup> pro x = '+k+'. Limita je '+ev(k,1)+'.');
+ if(v===1)return E(-k,1,'(1 − '+fr(k,'n')+')<sup>n</sup>','Použij (1 + x/n)<sup>n</sup> → e<sup>x</sup> pro x = −'+k+'. Limita je '+ev(-k,1)+'.');
+ if(v===2)return E(-k,1,'('+fr('n','n + '+k)+')<sup>n</sup>','Zlomek je 1/(1 + '+k+'/n), tedy výraz je převrácená hodnota (1 + '+k+'/n)<sup>n</sup> → e<sup>'+k+'</sup>. Limita je '+ev(-k,1)+'.');
+ if(v===3)return E(1,h,'(1 + '+fr(1,h+'n')+')<sup>n</sup>','Je to (1 + x/n)<sup>n</sup> pro x = 1/'+h+', limita je e<sup>1/'+h+'</sup>.');
+ return E(h,1,'(1 + '+fr(1,'n')+')<sup>'+h+'n</sup>','Výraz je ((1 + 1/n)<sup>n</sup>)<sup>'+h+'</sup> → e<sup>'+h+'</sup>.')},
+()=>{const v=R(0,5),a=R(2,4),k=R(2,5);
+ if(v===0)return mk('(1 + '+fr(1,'n²')+')<sup>n</sup>','1',['e','∞','0'],'Exponent n je proti n² příliš malý: logaritmus výrazu je zhruba n·(1/n²) = 1/n → 0, takže limita je e<sup>0</sup> = 1.');
+ if(v===1)return mk('(1 + '+fr(1,'n')+')<sup>n²</sup>','∞',['e','1','0'],'Výraz je ((1 + 1/n)<sup>n</sup>)<sup>n</sup>, tedy zhruba e<sup>n</sup>, a to roste do ∞.');
+ if(v===2)return mk('(1 + '+fr(a,'n')+')<sup>n/'+a+'</sup>','e',['e<sup>'+a+'</sup>','1','∞'],'S m = n/'+a+' je výraz (1 + 1/m)<sup>m</sup>, a to se blíží e.');
+ if(v===3)return mk('(1 + '+fr(1,'n')+')<sup>n + '+k+'</sup>','e',['e<sup>'+(k+1)+'</sup>','1','∞'],'Výraz je (1 + 1/n)<sup>n</sup>·(1 + 1/n)<sup>'+k+'</sup> → e·1 = e.');
+ if(v===4)return mk('('+fr('n + 1','n − 1')+')<sup>n</sup>','e<sup>2</sup>',['e','1','∞'],'Zlomek je 1 + 2/(n − 1), a (1 + 2/(n − 1))<sup>n</sup> se blíží e<sup>2</sup>.');
+ return mk('(1 + '+fr(1,'n')+')<sup>√n</sup>','1',['e','∞','0'],'Exponent √n roste pomaleji než n, logaritmus výrazu je zhruba √n/n → 0. Limita je e<sup>0</sup> = 1.')},
+()=>{const v=R(0,3),r=R(2,6),s=R(2,5);let b;do{b=R(2,7)}while(b===r);
+ if(v===0)return mk('<sup>n</sup>√n','1',['∞','0','e'],'<sup>n</sup>√n = n<sup>1/n</sup> = e<sup>(ln n)/n</sup> → e<sup>0</sup> = 1.');
+ if(v===1)return mk('<sup>n</sup>√('+r+'<sup>n</sup> + '+b+'<sup>n</sup>)',''+Math.max(r,b),[''+(r+b),''+Math.min(r,b),'1'],'Převáží větší základ, '+Math.max(r,b)+'<sup>n</sup>. Menší člen je zanedbatelný a n-tá odmocnina z '+Math.max(r,b)+'<sup>n</sup> je '+Math.max(r,b)+'.');
+ if(v===2)return mk('<sup>n</sup>√(n² + 1)','1',['∞','0','2'],'<sup>n</sup>√(n²) = (<sup>n</sup>√n)² → 1 a přičtení čísla 1 limitu nezmění.');
+ return mk('<sup>n</sup>√('+s+'·'+r+'<sup>n</sup>)',''+r,[''+(s*r),'1','∞',''+s],'<sup>n</sup>√('+s+'·'+r+'<sup>n</sup>) = '+r+'·<sup>n</sup>√'+s+' → '+r+'·1 = '+r+'.')},
+()=>{const v=R(0,2),a=R(1,6);let b;do{b=R(1,6)}while(b===a);
+ if(v===0)return mk('n · (√(n + '+a+') − √n)','∞',[F(a,2),'0',''+a],'Rozšiř součtem odmocnin: výraz je n·'+a+'/(√(n + '+a+') + √n), tedy zhruba '+a+'√n/2, a to roste do ∞.');
+ if(v===1)return mk('('+fr('n + '+a,'n + '+b)+')<sup>n</sup>',ev(a-b,1),[ev(b-a,1),ev(a,1),'1','∞'],'Zlomek je 1 + '+(a-b)+'/(n + '+b+'), a mocnina n vede k e<sup>'+(a-b)+'</sup>, tedy '+ev(a-b,1)+'.');
+ return mk('n² · ('+fr(1,'n')+' − '+fr(1,'n + '+a)+')',''+a,['0','∞',''+(a*a),'1'],'Ve společném jmenovateli je 1/n − 1/(n + '+a+') = '+a+'/(n(n + '+a+')). Po vynásobení n² zbyde '+a+'n/(n + '+a+') → '+a+'.')}
+];
+const build=()=>G.map(g=>g());
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const L='ABCD';
+let Q=[],cur,perm,hid,used,locked;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){Q=build();cur=0;used=[false,false,false];['l1','l2','l3'].forEach(id=>document.getElementById(id).disabled=false);show()}
+function dots(){document.getElementById('dots').innerHTML=Q.map((_,i)=>`<i class="${i<cur?'done':i===cur?'now':''}"></i>`).join('');
+ document.getElementById('top').textContent='Otázka '+(cur+1)+' z '+Q.length;
+ document.getElementById('title').textContent=T[cur]}
+function show(){
+ perm=shuffle([0,1,2,3]);hid=[];locked=false;dots();
+ const q=Q[cur];
+ document.getElementById('game').innerHTML=`<div class="q">${q.q}</div><div class="opts">`+
+  perm.map((p,i)=>`<button class="opt" id="o${i}" data-i="${i}"><b>${L[i]}:</b><span>${q.o[p]}</span></button>`).join('')+
+  `</div><div class="note" id="note"></div><div id="after"></div>`;
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+}
+function pick(i){
+ if(locked)return;locked=true;
+ document.getElementById('o'+i).classList.add('sel');
+ setTimeout(()=>reveal(i),1100);
+}
+function reveal(i){
+ const q=Q[cur],ci=perm.indexOf(q.c),good=perm[i]===q.c;
+ document.getElementById('o'+i).classList.remove('sel');
+ document.getElementById('o'+ci).classList.add('ok');
+ if(!good)document.getElementById('o'+i).classList.add('bad');
+ document.getElementById('note').textContent='';
+ const last=cur===Q.length-1;
+ document.getElementById('after').innerHTML=`<div class="expl"><b>${good?'Správně!':'Bohužel, správně je '+L[ci]+'.'}</b> ${q.e}</div>`+
+  `<button class="go" id="go">${good?(last?'Dokončit':'Další otázka'):'Konec hry'}</button>`;
+ document.getElementById('go').onclick=()=>{if(good){cur++;cur>=Q.length?end(true):show()}else end(false)};
+}
+function end(win){
+ dots();
+ const t=win?'Mistr limit':(cur>0?T[cur-1]:'Zvědavec');
+ document.getElementById('game').innerHTML=`<div class="end"><div style="font-size:54px">${win?'🏆':'📘'}</div><h2>${win?'Vyhrál jsi!':'Hra skončila'}</h2><p>Dosažený titul: <b style="color:var(--gold)">${t}</b><br>Správně odpovězeno: ${cur} z ${Q.length}</p><button class="go" id="again">Hrát znovu</button></div>`;
+ document.getElementById('again').onclick=start;
+}
+function wrongVisible(){const ci=perm.indexOf(Q[cur].c);return[0,1,2,3].filter(i=>i!==ci&&!hid.includes(i))}
+function life(n){
+ if(locked||used[n])return;used[n]=true;document.getElementById('l'+(n+1)).disabled=true;
+ const ci=perm.indexOf(Q[cur].c),note=document.getElementById('note');
+ if(n===0){const w=shuffle(wrongVisible()).slice(0,2);w.forEach(i=>{hid.push(i);document.getElementById('o'+i).classList.add('hid')});note.textContent='Dvě špatné odpovědi odpadly.'}
+ if(n===1){
+  const pc=Math.max(35,Math.round(88-cur*3.6)),w=wrongVisible();let rest=100-pc;const p={};
+  w.forEach((i,k)=>{const v=k===w.length-1?rest:rnd(0,rest);p[i]=v;rest-=v});p[ci]=pc;
+  const vis=[0,1,2,3].filter(i=>!hid.includes(i));
+  note.innerHTML=vis.map(i=>`<div class="bar"><b>${L[i]}</b><span style="width:${p[i]*2}px"></span>${p[i]} %</div>`).join('');
+ }
+ if(n===2){
+  const acc=Math.max(.5,.95-cur*.035),w=wrongVisible();
+  const g=(Math.random()<acc||!w.length)?ci:w[rnd(0,w.length-1)];
+  note.textContent='Kamarád: „Tipoval bych '+L[g]+', ale jistý si nejsem, řekl bych tak na '+rnd(55,90)+' %.“';
+ }
+}
+document.getElementById('l1').onclick=()=>life(0);
+document.getElementById('l2').onclick=()=>life(1);
+document.getElementById('l3').onclick=()=>life(2);
+start();
+</script>
+</body>
+</html>
